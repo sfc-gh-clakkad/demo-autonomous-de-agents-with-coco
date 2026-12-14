@@ -19,7 +19,7 @@ Procedures:
 - DEMO_PRODUCT_SALES_PROD_DB.PROD.LOAD_ORDERS_SP
 
 PROD schema: DEMO_PRODUCT_SALES_PROD_DB.PROD (read-only, never write).
-TEST schema: DEMO_PRODUCT_SALES_PROD_DB.TEST.
+TEST schema: PRODUCT_SALES_AGENT_REPAIR_DB.TEST.
 
 ## Steps
 1. Run the pinned query below. It looks back over the last 2 executions of DEMO_PRODUCT_SALES_PROD_DB.PROD.ORDERS_ROOT_TASK, whatever the task's current state (started, suspended, etc.), and returns any FAILED or CANCELLED task runs in those graph runs, including the procedure call run by the child tasks. If it returns no rows, print `PIPELINE_REPAIR_OK status=healthy` and stop.
