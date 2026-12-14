@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Autonomous Pipeline Repair Agent - Architecture</title>
+<style>
+body{font-family:-apple-system,Helvetica,Arial,sans-serif;background:#fff;margin:16px}
+text{fill:#1f2933;font-size:13px}
+.title{font-size:22px;font-weight:700}
+.sub{font-size:14px;fill:#52606d}
+.h{font-size:15px;font-weight:700}
+.gl{font-size:15px;font-weight:700;fill:#52606d}
+.grp{fill:#fafbfc;stroke:#b8c1cc;stroke-width:1.2;stroke-dasharray:7 5}
+.in{fill:#eef3fa;stroke:#4a76a8;stroke-width:1.6}
+.ag{fill:#e3edf9;stroke:#2f5d95;stroke-width:2.2}
+.gd{fill:#f3eefa;stroke:#7a56a8;stroke-width:1.6}
+.ro{fill:#eaf6ea;stroke:#3f8f3f;stroke-width:1.8}
+.wr{fill:#fff3df;stroke:#cf8412;stroke-width:1.8}
+.hu{fill:#fdecec;stroke:#c04a4a;stroke-width:1.8}
+.ar{stroke:#2b3440;stroke-width:2;fill:none;marker-end:url(#a)}
+.dash{stroke:#c04a4a;stroke-width:2;fill:none;stroke-dasharray:7 5;marker-end:url(#b)}
+.n{fill:#2b3440}.nt{fill:#fff;font-weight:700;font-size:13px;text-anchor:middle}
+.mid{text-anchor:middle}
+</style></head><body>
+<svg width="1340" height="880" viewBox="0 0 1340 880" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<marker id="a" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#2b3440"/></marker>
+<marker id="b" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#c04a4a"/></marker>
+</defs>
+
+<text x="40" y="36" class="title">Autonomous Pipeline Repair Agent</text>
+<text x="40" y="58" class="sub">Monitors a Snowflake task + stored procedure pipeline, tests fixes in TEST, and opens a PR for human review</text>
+
+<!-- Column labels -->
+<text x="40" y="100" class="gl">TRIGGER AND INPUTS</text>
+<text x="330" y="100" class="gl">CLOUD SANDBOX (SNOWFLAKE-MANAGED)</text>
+<text x="850" y="100" class="gl">SNOWFLAKE ACCOUNT uib27272</text>
+
+<!-- Left column -->
+<rect class="in" x="40" y="190" width="260" height="140" rx="10"/>
+<text x="170" y="218" class="h mid">CoCo Automation</text>
+<text x="170" y="244" class="sub mid">AGENT TASK, every 60 minutes</text>
+<text x="170" y="266" class="sub mid">Runs as PIPELINE_REPAIR_SVC</text>
+<text x="170" y="288" class="sub mid">Default role limited to</text>
+<text x="170" y="308" class="sub mid">PIPELINE_REPAIR_AGENT_ROLE</text>
+
+<rect class="in" x="40" y="360" width="260" height="90" rx="10"/>
+<text x="170" y="388" class="h mid">CoCo Profile</text>
+<text x="170" y="412" class="sub mid">RCA format, no-merge rules,</text>
+<text x="170" y="432" class="sub mid">skills (sql-author, snowflake-tasks)</text>
+
+
+<!-- Sandbox -->
+<rect class="grp" x="330" y="110" width="460" height="440" rx="12"/>
+<rect class="gd" x="350" y="130" width="420" height="70" rx="8"/>
+<text x="560" y="156" class="h mid">Guardrails</text>
+<text x="560" y="178" class="sub mid">Restricted Session Scope: read PROD, write TEST + AGENT only</text>
+<text x="560" y="194" class="sub mid" style="font-size:12px">Push fix/* only. Never merge. Max 3 test iterations.</text>
+
+<rect class="ag" x="350" y="220" width="420" height="310" rx="10"/>
+<text x="560" y="248" class="h mid" style="font-size:17px">CoCo agent (unattended)</text>
+<g>
+<circle class="n" cx="378" cy="285" r="11"/><text class="nt" x="378" y="289">1</text>
+<text x="400" y="290">Check TASK_HISTORY; stop if healthy</text>
+<circle class="n" cx="378" cy="325" r="11"/><text class="nt" x="378" y="329">2</text>
+<text x="400" y="330">Investigate with built-in skills</text>
+<circle class="n" cx="378" cy="365" r="11"/><text class="nt" x="378" y="369">3</text>
+<text x="400" y="370">Write RCA row to RCA_REPORTS</text>
+<circle class="n" cx="378" cy="405" r="11"/><text class="nt" x="378" y="409">4</text>
+<text x="400" y="410">Clone repo, branch fix/*, patch DDL</text>
+<circle class="n" cx="378" cy="445" r="11"/><text class="nt" x="378" y="449">5</text>
+<text x="400" y="450">Test fix in TEST, retry (max 3)</text>
+<circle class="n" cx="378" cy="485" r="11"/><text class="nt" x="378" y="489">6</text>
+<text x="400" y="490">Push branch, open PR with RCA summary</text>
+</g>
+
+<!-- Snowflake column -->
+<rect class="grp" x="850" y="110" width="400" height="500" rx="12"/>
+<rect class="ro" x="870" y="130" width="360" height="170" rx="8"/>
+<text x="1050" y="158" class="h mid">PROD (read-only)</text>
+<text x="1050" y="186" class="sub mid">ORDERS_ROOT_TASK calls LOAD_ORDERS_SP</text>
+<text x="1050" y="210" class="sub mid">RAW_ORDERS, DAILY_ORDER_TOTALS</text>
+<text x="1050" y="240" class="sub mid">Agent reads TASK_HISTORY</text>
+<text x="1050" y="262" class="sub mid">and GET_DDL only</text>
+
+<rect class="wr" x="870" y="340" width="360" height="110" rx="8"/>
+<text x="1050" y="368" class="h mid">TEST schema (write)</text>
+<text x="1050" y="396" class="sub mid">Zero-copy clone of PROD each run</text>
+<text x="1050" y="418" class="sub mid">Fix deployed, task run with AWAIT</text>
+
+<rect class="wr" x="870" y="490" width="360" height="90" rx="8"/>
+<text x="1050" y="518" class="h mid">AGENT schema (write)</text>
+<text x="1050" y="546" class="sub mid">RCA_REPORTS table</text>
+<text x="1050" y="566" class="sub mid">GITHUB_PAT secret (owned by a human)</text>
+<line class="ar" x1="1050" y1="300" x2="1050" y2="340"/>
+<text x="1060" y="325" class="sub">clone</text>
+
+<!-- Arrows -->
+<line class="ar" x1="300" y1="260" x2="350" y2="260"/>
+<line class="ar" x1="300" y1="405" x2="350" y2="405"/>
+
+<line class="ar" x1="770" y1="285" x2="870" y2="230"/>
+<circle class="n" cx="820" cy="258" r="11"/><text class="nt" x="820" y="262">1</text>
+<line class="ar" x1="770" y1="380" x2="870" y2="400"/>
+<circle class="n" cx="820" cy="390" r="11"/><text class="nt" x="820" y="394">5</text>
+<line class="ar" x1="770" y1="470" x2="870" y2="535"/>
+<circle class="n" cx="820" cy="502" r="11"/><text class="nt" x="820" y="506">3</text>
+
+<!-- GitHub lane -->
+<rect class="grp" x="310" y="650" width="970" height="190" rx="12"/>
+<text x="330" y="676" class="gl">GITHUB AND HUMAN REVIEW</text>
+<rect class="in" x="330" y="700" width="210" height="110" rx="8"/>
+<text x="435" y="728" class="h mid">Repo</text>
+<text x="435" y="752" class="sub mid">Base branch + pipeline/</text>
+<text x="435" y="772" class="sub mid">task and procedure DDL</text>
+<rect class="wr" x="570" y="700" width="210" height="110" rx="8"/>
+<text x="675" y="728" class="h mid">Fix branch and PR</text>
+<text x="675" y="752" class="sub mid">fix/* branch, RCA summary,</text>
+<text x="675" y="772" class="sub mid">labels, reviewers</text>
+<text x="675" y="792" class="sub mid" style="font-weight:700">never merged by agent</text>
+<rect class="hu" x="810" y="700" width="210" height="110" rx="8"/>
+<text x="915" y="728" class="h mid">7  Human review</text>
+<text x="915" y="752" class="sub mid">Reads RCA and diff, approves</text>
+<text x="915" y="772" class="sub mid">(approver is not PR author)</text>
+<rect class="hu" x="1050" y="700" width="210" height="110" rx="8"/>
+<text x="1155" y="728" class="h mid">8  Human merge</text>
+<text x="1155" y="752" class="sub mid">Merges and deploys to PROD,</text>
+<text x="1155" y="772" class="sub mid">outside the agent</text>
+
+<line class="ar" x1="540" y1="755" x2="570" y2="755"/>
+<line class="ar" x1="780" y1="755" x2="810" y2="755"/>
+<line class="ar" x1="1020" y1="755" x2="1050" y2="755"/>
+<line class="ar" x1="435" y1="530" x2="435" y2="700"/>
+<circle class="n" cx="435" cy="610" r="11"/><text class="nt" x="435" y="614">4</text>
+<line class="ar" x1="675" y1="530" x2="675" y2="700"/>
+<circle class="n" cx="675" cy="610" r="11"/><text class="nt" x="675" y="614">6</text>
+<polyline class="dash" points="1260,755 1300,755 1300,215 1230,215"/>
+<text x="1308" y="480" class="sub" transform="rotate(90 1308 480)">human deploys fix to PROD</text>
+
+<!-- Legend -->
+<g transform="translate(40,620)">
+<rect class="ro" x="0" y="0" width="22" height="14" rx="3"/><text x="30" y="12">Read-only</text>
+<rect class="wr" x="0" y="26" width="22" height="14" rx="3"/><text x="30" y="38">Agent can write</text>
+<rect class="hu" x="0" y="52" width="22" height="14" rx="3"/><text x="30" y="64">Human step</text>
+<rect class="gd" x="0" y="78" width="22" height="14" rx="3"/><text x="30" y="90">Security control</text>
+</g>
+</svg></body></html>
