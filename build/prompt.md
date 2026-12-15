@@ -22,7 +22,7 @@ PROD schema: DEMO_PRODUCT_SALES_PROD_DB.PROD (read-only, never write).
 TEST schema: PRODUCT_SALES_AGENT_REPAIR_DB.TEST.
 
 ## Steps
-1. Run the pinned query below. It looks back over the last 2 executions of DEMO_PRODUCT_SALES_PROD_DB.PROD.ORDERS_ROOT_TASK, whatever the task's current state (started, suspended, etc.), and returns any FAILED or CANCELLED task runs in those graph runs, including the procedure call run by the child tasks. If it returns no rows, print `PIPELINE_REPAIR_OK status=healthy` and stop.
+1. Run the pinned query below. It looks back over the last 2 executions of DEMO_PRODUCT_SALES_PROD_DB.PROD.ORDERS_ROOT_TASK, whatever the task's current state (started, suspended, etc.), and returns any FAILED or CANCELLED task runs in those graph runs, including the procedure call run by the child tasks. if the query returns no ORDERS_ROOT_TASK runs at all, end with PIPELINE_REPAIR_FAILED:no_history_visible.
 ```sql
 WITH h AS (
   SELECT *
@@ -42,15 +42,23 @@ SELECT h.graph_run_group_id, h.name, h.state, h.scheduled_time, h.completed_time
        h.query_id, h.error_code, h.error_message, h.query_text
 FROM h
 JOIN last_runs USING (graph_run_group_id)
-WHERE h.state IN ('FAILED', 'CANCELLED')
+WHERE h.state IN ('FAILED', 'CANCELLED', 'FAILED_AND_AUTO_SUSPENDED')
 ORDER BY h.scheduled_time DESC;
 ```
 2. On failure, investigate with the sql-author and snowflake-tasks skills. Get QUERY_ID, error code, message, and GET_DDL of the task and procedure from PROD.
-3. Write an RCA row (error, probable cause, proposed fix) to the RCA table. Do not email or post it elsewhere.
+3. Write an RCA row (error, probable cause, proposed fix) to the RCA table. Do not email or post it elsewhere. 
 4. Clone the repo into /tmp (not /workspace). Create branch pipeline_repair_agent/fix/<run_id> from main. Edit the matching DDL file for the right object.
-5. Refresh the TEST schema as a clone of PROD, deploy the fixed DDL to TEST only, run `EXECUTE TASK <test root task> AWAIT`, and read the result.
-6. If the test fails, revise and repeat steps 4-5. Never exceed 2 iterations. If still failing, update the RCA row with the failure, print `PIPELINE_REPAIR_FAILED:tests_failed`, and stop without pushing.
-7. If tests pass, commit as pipeline-repair-bot, push only the pipeline_repair_agent/fix/* branch, and open a PR against main with the RCA summary in the body, labels auto-repair, needs-human-review and reviewers none (rely on branch protection and CODEOWNERS). Update the RCA row with the PR URL.
+5. Clone the PROD tables the procedure touches into PRODUCT_SALES_AGENT_REPAIR_DB.TEST (CREATE OR REPLACE TABLE … CLONE …). Never create or replace schemas. 
+6. Take the fixed procedure body from the repo. Rewrite every table reference to a fully qualified PRODUCT_SALES_AGENT_REPAIR_DB.TEST.<table> name, and drop the CREATE PROCEDURE wrapper.
+7. Compile check: run the block once with EXECUTE IMMEDIATE. Snowflake compiles each statement as it runs, so a compile error such as 904 shows up as a failure here.
+8. Run check: the block must return the procedure's expected value ('ok'). The target table must have rows for the expected dates; compare row counts against the cloned source.
+9. Don't create, replace or resume procedures or tasks in TEST, and don't run EXECUTE TASK.
+10. Report the test as anonymous-block run in TEST in the RCA and PR body.
+11. If the test fails, revise and repeat steps 4-9. Never exceed 2 iterations. If still failing, insert the RCA row with the failure, print `PIPELINE_REPAIR_FAILED:tests_failed`, and stop without pushing.
+12. If tests pass, prepare to commit as pipeline-repair-bot, push only the pipeline_repair_agent/fix/* branch, and open a PR against main with the RCA summary in the body, labels auto-repair, needs-human-review and reviewers none (rely on branch protection and CODEOWNERS). Update the RCA row with the PR URL. Use the following sub-steps to push the PR
+  12.1 test -n "$GH_TOKEN" && echo GH_TOKEN_PRESENT || echo GH_TOKEN_MISSING
+  12.2 If the above test prints GH_TOKEN_PRESENT, the agent should push with git push https://x-access-token:${GH_TOKEN}@github.com/<org>/<repo>.git <branch> and run gh pr create
+13. Write the RCA as a single INSERT once the test result is known. Never UPDATE RCA_REPORTS.
 
 ## Hard rules
 - Never merge a PR, enable auto-merge, push to main, or write to PROD.

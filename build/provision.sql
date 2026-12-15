@@ -220,6 +220,17 @@ privilege_scopes:
       schemas: [DEMO_PRODUCT_SALES_PROD_DB.PROD, PRODUCT_SALES_AGENT_REPAIR_DB.TEST]
     - privileges: [data write, object management, program usage]
       schemas: [PRODUCT_SALES_AGENT_REPAIR_DB.TEST, PRODUCT_SALES_AGENT_REPAIR_DB.AGENT]
+    # New: let the agent recreate the proc/task and clone tables in TEST only
+    - privileges: [create table]
+      named_objects:
+        - type: schema
+          names: [PRODUCT_SALES_AGENT_REPAIR_DB.TEST]
+    - privileges: [ownership, operate, monitor]
+      object_types: [task]
+      schemas: [PRODUCT_SALES_AGENT_REPAIR_DB.TEST]
+    - privileges: [ownership, usage]
+      object_types: [procedure]
+      schemas: [PRODUCT_SALES_AGENT_REPAIR_DB.TEST]
     - privileges: [data write, object management, program usage]
       databases: [USER$]
     - privileges: [write]
@@ -232,8 +243,8 @@ $$;
 GRANT USAGE ON RESTRICTED SESSION SCOPE PRODUCT_SALES_AGENT_REPAIR_DB.GOVERNANCE.REPAIR_SCOPE
   TO ROLE PIPELINE_REPAIR_AGENT_ROLE;
 
-CREATE OR ALTER SESSION POLICY PRODUCT_SALES_AGENT_REPAIR_DB.GOVERNANCE.REPAIR_SESSION_POLICY
-  AGENT_RESTRICTED_SESSION_SCOPE = 'PRODUCT_SALES_AGENT_REPAIR_DB.GOVERNANCE.REPAIR_SCOPE';
+-- CREATE OR ALTER SESSION POLICY PRODUCT_SALES_AGENT_REPAIR_DB.GOVERNANCE.REPAIR_SESSION_POLICY
+--   AGENT_RESTRICTED_SESSION_SCOPE = 'PRODUCT_SALES_AGENT_REPAIR_DB.GOVERNANCE.REPAIR_SCOPE';
 
 -- ALTER USER PIPELINE_REPAIR_SVC UNSET SESSION POLICY;
 

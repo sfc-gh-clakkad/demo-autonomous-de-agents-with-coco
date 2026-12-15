@@ -11,6 +11,7 @@ cortex -c "$CONN" automation create --suspended \
   --prompt-file build/prompt.md \
   --schedule "every 60 minutes" \
   --timezone UTC \
+  --with-restricted-session-scope PRODUCT_SALES_AGENT_REPAIR_DB.GOVERNANCE.REPAIR_SCOPE \
   --eai PIPELINE_REPAIR_GITHUB_EAI \
   --github PRODUCT_SALES_AGENT_REPAIR_DB.GOVERNANCE.GITHUB_PAT \
   --no-email
